@@ -1,0 +1,5 @@
+# HeatIris desktop (Tauri)
+node_modules/
+src-tauri/target/
+*.log
+.DS_Store

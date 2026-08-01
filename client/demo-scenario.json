@@ -1,0 +1,390 @@
+{
+  "name": "三账号抖音 · 日增咨询 80 条",
+  "source": "demo",
+  "demo": true,
+  "meetX": 0,
+  "stageGap": 3.4,
+  "branchGap": 2.15,
+  "depthGap": 2.4,
+  "baseY": 5.5,
+  "gamma": 0.9,
+  "forward": {
+    "id": "F0",
+    "label": "前向根 · 当前资源",
+    "action": "资源快照",
+    "stage": 0,
+    "p": 1.0,
+    "gamma": 0.9,
+    "state": { "accounts": 3, "inventory": 24, "slot": "全天", "riskBudget": 1.0 },
+    "cost": { "time": 0, "credits": 0, "labor": 0, "riskDraw": 0 },
+    "reward": { "exposure": 0, "leads": 0, "deals": 0 },
+    "meetKey": null,
+    "children": [
+      {
+        "id": "F1a",
+        "label": "批量做图",
+        "action": "做图",
+        "stage": 1,
+        "p": 0.92,
+        "state": { "accounts": 3, "inventory": 48, "slot": "上午", "riskBudget": 0.98 },
+        "cost": { "time": 1.5, "credits": 120, "labor": 0.3, "riskDraw": 0.02 },
+        "reward": { "exposure": 800, "leads": 4, "deals": 0 },
+        "meetKey": null,
+        "children": [
+          {
+            "id": "F2a",
+            "label": "早高峰发布",
+            "action": "发布",
+            "stage": 2,
+            "p": 0.86,
+            "state": { "accounts": 3, "inventory": 42, "slot": "早高峰", "riskBudget": 0.9 },
+            "cost": { "time": 1.0, "credits": 30, "labor": 0.4, "riskDraw": 0.08 },
+            "reward": { "exposure": 5200, "leads": 22, "deals": 1 },
+            "meetKey": null,
+            "subtree": [
+              {
+                "id": "F2a-s1",
+                "label": "文案定稿",
+                "action": "生成文案",
+                "depth": 1,
+                "p": 0.95,
+                "state": { "accounts": 3, "inventory": 42, "slot": "早高峰", "riskBudget": 0.92 },
+                "cost": { "time": 0.3, "credits": 8, "labor": 0.1, "riskDraw": 0.0 },
+                "reward": { "exposure": 0, "leads": 0, "deals": 0 },
+                "meetKey": null,
+                "children": [
+                  {
+                    "id": "F2a-s1a",
+                    "label": "挂话题标签",
+                    "action": "加标签",
+                    "depth": 2,
+                    "p": 0.97,
+                    "state": { "accounts": 3, "inventory": 42, "slot": "早高峰", "riskBudget": 0.92 },
+                    "cost": { "time": 0.1, "credits": 0, "labor": 0.05, "riskDraw": 0.0 },
+                    "reward": { "exposure": 600, "leads": 2, "deals": 0 },
+                    "meetKey": null,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "F2a-s2",
+                "label": "三号错峰上传",
+                "action": "错峰发布",
+                "depth": 1,
+                "p": 0.88,
+                "state": { "accounts": 3, "inventory": 39, "slot": "早高峰", "riskBudget": 0.88 },
+                "cost": { "time": 0.5, "credits": 12, "labor": 0.2, "riskDraw": 0.05 },
+                "reward": { "exposure": 2600, "leads": 9, "deals": 0 },
+                "meetKey": null,
+                "children": []
+              }
+            ],
+            "children": [
+              {
+                "id": "F3a",
+                "label": "话题投放",
+                "action": "投放",
+                "stage": 3,
+                "p": 0.83,
+                "state": { "accounts": 3, "inventory": 40, "slot": "早高峰", "riskBudget": 0.86 },
+                "cost": { "time": 0.6, "credits": 35, "labor": 0.2, "riskDraw": 0.06 },
+                "reward": { "exposure": 6100, "leads": 20, "deals": 1 },
+                "meetKey": "M-hook",
+                "children": []
+              },
+              {
+                "id": "F3b",
+                "label": "二次剪辑",
+                "action": "剪辑",
+                "stage": 3,
+                "p": 0.79,
+                "state": { "accounts": 3, "inventory": 44, "slot": "午间", "riskBudget": 0.84 },
+                "cost": { "time": 0.9, "credits": 18, "labor": 0.5, "riskDraw": 0.03 },
+                "reward": { "exposure": 3400, "leads": 12, "deals": 0 },
+                "meetKey": "M-content",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "F2b",
+            "label": "午间回评",
+            "action": "回评",
+            "stage": 2,
+            "p": 0.8,
+            "state": { "accounts": 3, "inventory": 42, "slot": "午间", "riskBudget": 0.85 },
+            "cost": { "time": 1.2, "credits": 20, "labor": 0.6, "riskDraw": 0.12 },
+            "reward": { "exposure": 1800, "leads": 18, "deals": 2 },
+            "meetKey": null,
+            "children": [
+              {
+                "id": "F3c",
+                "label": "评论区维护",
+                "action": "维护",
+                "stage": 3,
+                "p": 0.81,
+                "state": { "accounts": 3, "inventory": 42, "slot": "午间", "riskBudget": 0.82 },
+                "cost": { "time": 0.7, "credits": 8, "labor": 0.5, "riskDraw": 0.08 },
+                "reward": { "exposure": 1200, "leads": 16, "deals": 1 },
+                "meetKey": "M-engage",
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "F1b",
+        "label": "主动拓客",
+        "action": "拓客",
+        "stage": 1,
+        "p": 0.72,
+        "state": { "accounts": 3, "inventory": 24, "slot": "下午", "riskBudget": 0.8 },
+        "cost": { "time": 2.0, "credits": 40, "labor": 0.9, "riskDraw": 0.22 },
+        "reward": { "exposure": 900, "leads": 26, "deals": 3 },
+        "meetKey": null,
+        "subtree": [
+          {
+            "id": "F1b-s1",
+            "label": "搜目标客户",
+            "action": "搜索",
+            "depth": 1,
+            "p": 0.9,
+            "state": { "accounts": 3, "inventory": 24, "slot": "下午", "riskBudget": 0.82 },
+            "cost": { "time": 0.6, "credits": 6, "labor": 0.3, "riskDraw": 0.04 },
+            "reward": { "exposure": 0, "leads": 0, "deals": 0 },
+            "meetKey": null,
+            "children": []
+          },
+          {
+            "id": "F1b-s2",
+            "label": "评论指定用户",
+            "action": "定向评论",
+            "depth": 1,
+            "p": 0.7,
+            "state": { "accounts": 3, "inventory": 24, "slot": "下午", "riskBudget": 0.7 },
+            "cost": { "time": 0.8, "credits": 10, "labor": 0.4, "riskDraw": 0.15 },
+            "reward": { "exposure": 400, "leads": 12, "deals": 1 },
+            "meetKey": null,
+            "children": []
+          }
+        ],
+        "children": [
+          {
+            "id": "F2c",
+            "label": "定向私信",
+            "action": "私信",
+            "stage": 2,
+            "p": 0.68,
+            "state": { "accounts": 3, "inventory": 24, "slot": "下午", "riskBudget": 0.72 },
+            "cost": { "time": 1.1, "credits": 14, "labor": 0.7, "riskDraw": 0.16 },
+            "reward": { "exposure": 200, "leads": 20, "deals": 2 },
+            "meetKey": null,
+            "children": [
+              {
+                "id": "F3d",
+                "label": "私域承接",
+                "action": "承接",
+                "stage": 3,
+                "p": 0.74,
+                "state": { "accounts": 3, "inventory": 20, "slot": "晚间", "riskBudget": 0.7 },
+                "cost": { "time": 0.8, "credits": 10, "labor": 0.6, "riskDraw": 0.05 },
+                "reward": { "exposure": 300, "leads": 22, "deals": 3 },
+                "meetKey": "M-catch",
+                "subtree": [
+                  {
+                    "id": "F3d-s1",
+                    "label": "加微引导",
+                    "action": "引导",
+                    "depth": 1,
+                    "p": 0.86,
+                    "state": { "accounts": 3, "inventory": 20, "slot": "晚间", "riskBudget": 0.74 },
+                    "cost": { "time": 0.3, "credits": 2, "labor": 0.2, "riskDraw": 0.03 },
+                    "reward": { "exposure": 0, "leads": 8, "deals": 1 },
+                    "meetKey": null,
+                    "children": []
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "backward": {
+    "id": "B0",
+    "label": "后向根 · KPI 终态",
+    "action": "目标: 日增咨询80",
+    "stage": 0,
+    "p": 1.0,
+    "gamma": 0.9,
+    "state": { "accounts": 3, "inventory": 0, "slot": "收官", "riskBudget": 0.6 },
+    "cost": { "time": 0, "credits": 0, "labor": 0, "riskDraw": 0 },
+    "reward": { "exposure": 0, "leads": 80, "deals": 8 },
+    "meetKey": null,
+    "children": [
+      {
+        "id": "B1a",
+        "label": "成交转化",
+        "action": "私信成交",
+        "stage": 1,
+        "p": 0.65,
+        "state": { "accounts": 3, "inventory": 6, "slot": "晚间", "riskBudget": 0.68 },
+        "cost": { "time": 1.8, "credits": 25, "labor": 1.0, "riskDraw": 0.1 },
+        "reward": { "exposure": 0, "leads": 30, "deals": 8 },
+        "meetKey": null,
+        "children": [
+          {
+            "id": "B2a",
+            "label": "意向沉淀",
+            "action": "回私信",
+            "stage": 2,
+            "p": 0.78,
+            "state": { "accounts": 3, "inventory": 18, "slot": "午间", "riskBudget": 0.8 },
+            "cost": { "time": 1.0, "credits": 15, "labor": 0.7, "riskDraw": 0.09 },
+            "reward": { "exposure": 0, "leads": 40, "deals": 3 },
+            "meetKey": null,
+            "children": [
+              {
+                "id": "B3a",
+                "label": "钩子内容",
+                "action": "钩子",
+                "stage": 3,
+                "p": 0.82,
+                "state": { "accounts": 3, "inventory": 30, "slot": "早高峰", "riskBudget": 0.85 },
+                "cost": { "time": 0.5, "credits": 6, "labor": 0.3, "riskDraw": 0.04 },
+                "reward": { "exposure": 900, "leads": 26, "deals": 2 },
+                "meetKey": "M-hook",
+                "children": []
+              },
+              {
+                "id": "B3c",
+                "label": "评论引导",
+                "action": "引导",
+                "stage": 3,
+                "p": 0.8,
+                "state": { "accounts": 3, "inventory": 28, "slot": "午间", "riskBudget": 0.82 },
+                "cost": { "time": 0.4, "credits": 4, "labor": 0.3, "riskDraw": 0.05 },
+                "reward": { "exposure": 500, "leads": 20, "deals": 1 },
+                "meetKey": "M-engage",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "B2b",
+            "label": "公域承接",
+            "action": "发布承接",
+            "stage": 2,
+            "p": 0.83,
+            "state": { "accounts": 3, "inventory": 30, "slot": "早高峰", "riskBudget": 0.86 },
+            "cost": { "time": 0.9, "credits": 22, "labor": 0.4, "riskDraw": 0.07 },
+            "reward": { "exposure": 4800, "leads": 25, "deals": 2 },
+            "meetKey": null,
+            "subtree": [
+              {
+                "id": "B2b-s1",
+                "label": "置顶引导评论",
+                "action": "置顶",
+                "depth": 1,
+                "p": 0.9,
+                "state": { "accounts": 3, "inventory": 30, "slot": "早高峰", "riskBudget": 0.88 },
+                "cost": { "time": 0.2, "credits": 0, "labor": 0.1, "riskDraw": 0.02 },
+                "reward": { "exposure": 0, "leads": 6, "deals": 0 },
+                "meetKey": null,
+                "children": []
+              },
+              {
+                "id": "B2b-s2",
+                "label": "钩子话术",
+                "action": "评论钩子",
+                "depth": 1,
+                "p": 0.82,
+                "state": { "accounts": 3, "inventory": 30, "slot": "早高峰", "riskBudget": 0.84 },
+                "cost": { "time": 0.3, "credits": 5, "labor": 0.2, "riskDraw": 0.04 },
+                "reward": { "exposure": 300, "leads": 9, "deals": 0 },
+                "meetKey": null,
+                "children": []
+              }
+            ],
+            "children": [
+              {
+                "id": "B3b",
+                "label": "爆款仿写",
+                "action": "仿写",
+                "stage": 3,
+                "p": 0.77,
+                "state": { "accounts": 3, "inventory": 36, "slot": "午间", "riskBudget": 0.8 },
+                "cost": { "time": 0.8, "credits": 12, "labor": 0.4, "riskDraw": 0.04 },
+                "reward": { "exposure": 3600, "leads": 14, "deals": 0 },
+                "meetKey": "M-content",
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "B1b",
+        "label": "私域拉新",
+        "action": "拓客承接",
+        "stage": 1,
+        "p": 0.6,
+        "state": { "accounts": 3, "inventory": 4, "slot": "下午", "riskBudget": 0.62 },
+        "cost": { "time": 1.6, "credits": 30, "labor": 0.9, "riskDraw": 0.2 },
+        "reward": { "exposure": 600, "leads": 22, "deals": 3 },
+        "meetKey": null,
+        "children": [
+          {
+            "id": "B2c",
+            "label": "线索聚合",
+            "action": "聚合",
+            "stage": 2,
+            "p": 0.7,
+            "state": { "accounts": 3, "inventory": 8, "slot": "下午", "riskBudget": 0.66 },
+            "cost": { "time": 1.0, "credits": 10, "labor": 0.6, "riskDraw": 0.12 },
+            "reward": { "exposure": 300, "leads": 24, "deals": 2 },
+            "meetKey": null,
+            "children": [
+              {
+                "id": "B3d",
+                "label": "热点承接",
+                "action": "蹭热点",
+                "stage": 3,
+                "p": 0.72,
+                "state": { "accounts": 3, "inventory": 12, "slot": "下午", "riskBudget": 0.68 },
+                "cost": { "time": 0.6, "credits": 8, "labor": 0.4, "riskDraw": 0.09 },
+                "reward": { "exposure": 2200, "leads": 23, "deals": 2 },
+                "meetKey": "M-catch",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "topPaths": [
+    {
+      "id": "P1",
+      "label": "做图→发布→投放→(会合)→钩子→意向→成交",
+      "color": 3727816,
+      "nodes": ["F0", "F1a", "F2a", "F3a", "B3a", "B2a", "B1a", "B0"]
+    },
+    {
+      "id": "P2",
+      "label": "做图→回评→维护→(会合)→引导→意向→成交",
+      "color": 15908148,
+      "nodes": ["F0", "F1a", "F2b", "F3c", "B3c", "B2a", "B1a", "B0"]
+    },
+    {
+      "id": "P3",
+      "label": "拓客→私信→承接→[下钻:加微引导]→热点→聚合→拉新",
+      "color": 13070335,
+      "nodes": ["F0", "F1b", "F2c", "F3d", "F3d-s1", "B3d", "B2c", "B1b", "B0"]
+    }
+  ]
+}

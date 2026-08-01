@@ -1,0 +1,6 @@
+# Minimal pnpm workspace for seed-relay Docker image (schema + sync + identity + relay).
+packages:
+  - "packages/schema"
+  - "packages/sync"
+  - "packages/identity"
+  - "packages/relay"

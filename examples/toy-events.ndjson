@@ -1,0 +1,10 @@
+{"id":"toy-l0-session","kind":"session.start","layer":"L0","ts":1710000000000,"payload":{"event":"session.start","appId":"douyin","durationBucket":"1-5m"}}
+{"id":"toy-l0-focus","kind":"window.focus","layer":"L0","ts":1710000001000,"payload":{"event":"window.focus","focusTargetKind":"app"}}
+{"id":"toy-l1-click","kind":"ui.click","layer":"L1","ts":1710000002000,"payload":{"controlStableId":"composer.send","action":"click","surfaceId":"editor"}}
+{"id":"toy-l1-menu","kind":"menu.open","layer":"L1","ts":1710000003000,"payload":{"controlStableId":"menubar.file","action":"open"}}
+{"id":"toy-l2-nav","kind":"nav.path","layer":"L2","ts":1710000004000,"payload":{"navPath":["workspace","panel.graph","tool.beam"],"panelId":"panel.graph","toolName":"beam","fieldNames":["query","depth"]}}
+{"id":"toy-l2-route","kind":"route_change","layer":"L2","ts":1710000005000,"payload":{"panelId":"settings.sync","edgeType":"ui.navigate"}}
+{"id":"toy-l3-msg","kind":"content.message","layer":"L3","ts":1710000006000,"payload":{"text":"[REDACTED toy] hello local-only note","entities":["Alice"]}}
+{"id":"toy-l3-dm","kind":"dm","layer":"L3","ts":1710000007000,"payload":{"threadId":"toy-thread","text":"[REDACTED toy] private reply"}}
+{"id":"toy-l4-pay","kind":"payment.capture","layer":"L4","ts":1710000008000,"payload":{"amount":12.34,"currency":"USD","accountHint":"****1234"}}
+{"id":"toy-l4-ledger","kind":"ledger","layer":"L4","ts":1710000009000,"payload":{"entry":"credit","points":10,"note":"toy financial — never sync"}}

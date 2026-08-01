@@ -1,0 +1,28 @@
+﻿{
+  "name": "@heatiris/cli",
+  "version": "0.0.1",
+  "private": true,
+  "description": "HeatIris — CLI (heatiris | hi)",
+  "type": "module",
+  "bin": {
+    "heatiris": "./bin/heatiris.mjs",
+    "hi": "./bin/heatiris.mjs"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "heatiris": "node ./bin/heatiris.mjs",
+    "hi": "node ./bin/heatiris.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@heatiris/core": "workspace:*",
+    "@heatiris/identity": "workspace:*",
+    "@heatiris/reward": "workspace:*",
+    "@heatiris/points": "workspace:*",
+    "@heatiris/schema": "workspace:*",
+    "@heatiris/sync": "workspace:*",
+    "tsx": "^4.19.2",
+    "yaml": "^2.7.0"
+  }
+}

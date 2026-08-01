@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/assets/heatiris-mark.png" />
+<title data-i18n="page.graphTitle">HeatIris — Graph Workbench</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0d12; --panel: rgba(16,20,27,0.92); --line: #242a33;
+    --fg: #e6e8eb; --dim: #9aa3b2; --mute: #6b7380; --accent: #3d8bfd;
+    --fwd: #4fd0e0; --bwd: #8fa0f0; --meet: #9fb0c4;
+    --sans: "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono: ui-monospace,Consolas,monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: var(--sans); color: var(--fg); }
+  #layout {
+    display: grid; grid-template-columns: 268px 1fr 300px; height: 100%;
+  }
+  #nodePanel, #pathPanel {
+    z-index: 10; display: flex; flex-direction: column; gap: 8px;
+    padding: 10px; background: var(--panel); border-color: var(--line);
+    backdrop-filter: blur(10px); overflow: hidden;
+  }
+  #nodePanel { border-right: 1px solid var(--line); }
+  #pathPanel { border-left: 1px solid var(--line); }
+  .panel-section { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+  .panel-section.grow { flex: 1; min-height: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; max-height: 72px; overflow-y: auto; }
+  .chip {
+    cursor: pointer; font-size: 10px; padding: 3px 7px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--dim);
+  }
+  .chip.on { border-color: var(--accent); background: rgba(61,139,253,0.22); color: var(--fg); }
+  .picker-row { display: flex; flex-direction: column; gap: 4px; }
+  .picker-row label { font-size: 10px; color: var(--mute); }
+  .picker-row select, .picker-row input {
+    width: 100%; font-size: 11px; padding: 5px 7px; border-radius: 6px;
+    border: 1px solid var(--line); background: rgba(0,0,0,0.25); color: var(--fg);
+  }
+  .picker-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+  .picker-actions button { flex: 1; min-width: 0; padding: 4px 6px; }
+  .metric-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px;
+    font-size: 10px; color: var(--dim); font-family: var(--mono);
+    margin-top: 4px;
+  }
+  .metric-grid b { color: var(--fg); font-weight: 600; }
+  .metric-grid .rec-execute { color: #3daa6d; }
+  .metric-grid .rec-defer { color: #c9a227; }
+  .metric-grid .rec-abandon { color: #c45c5c; }
+  .finance-banner {
+    font-size: 10px; color: #c9a227; line-height: 1.35; margin: 2px 0 4px;
+    padding: 6px 8px; border-radius: 6px; border: 1px solid rgba(201,162,39,0.35);
+    background: rgba(201,162,39,0.08);
+  }
+  .path-item .chain { font-size: 10px; color: var(--mute); margin-top: 3px; word-break: break-all; }
+  #canvasWrap { position: relative; min-width: 0; background: var(--bg); }
+  #canvasWrap canvas { display: block; width: 100% !important; height: 100% !important; }
+  #toolbar {
+    position: absolute; top: 10px; left: 10px; right: 10px; z-index: 10;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 8px 12px; border-radius: 8px; background: var(--panel);
+    border: 1px solid var(--line); backdrop-filter: blur(10px);
+  }
+  #toolbar .title { font-weight: 600; font-size: 13px; }
+  #toolbar .meta { font-size: 11px; color: var(--dim); margin-right: auto; font-family: var(--mono); }
+  #toolbar .sync-strip {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--dim); font-family: var(--mono);
+    padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line);
+  }
+  #toolbar .sync-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #c45c5c; flex-shrink: 0;
+  }
+  #toolbar .sync-dot.ok { background: #3daa6d; }
+  #toolbar .sync-dot.warn { background: #c9a227; }
+  button, .toggle {
+    cursor: pointer; font-size: 11px; padding: 5px 10px; border-radius: 6px;
+    border: 1px solid var(--line); background: rgba(61,139,253,0.1); color: var(--fg);
+  }
+  button:hover { border-color: var(--accent); }
+  button.active { background: rgba(61,139,253,0.28); }
+  a.home { color: var(--accent); text-decoration: none; font-size: 11px; }
+  #toolbar .mark {
+    width: 22px; height: 22px; object-fit: contain; border-radius: 5px;
+    background: rgba(61,139,253,0.12); border: 1px solid var(--line); flex-shrink: 0;
+  }
+  #toolbar .mark-fallback {
+    display: none; width: 22px; height: 22px; border-radius: 5px;
+    background: rgba(61,139,253,0.2); border: 1px solid var(--line);
+    color: var(--accent); font-weight: 700; font-size: 9px;
+    align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  h2 { margin: 0; font-size: 12px; color: var(--dim); font-weight: 600; letter-spacing: 0.02em; }
+  #nodeList, #pathList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .node-item, .path-item {
+    padding: 7px 9px; border-radius: 6px; border: 1px solid transparent;
+    cursor: pointer; font-size: 12px; background: rgba(255,255,255,0.02);
+  }
+  .node-item:hover, .path-item:hover, .node-item.sel, .path-item.sel {
+    border-color: var(--accent); background: rgba(61,139,253,0.12);
+  }
+  .node-item .id { font-family: var(--mono); font-size: 10px; color: var(--mute); }
+  .node-item.root-f { border-left: 3px solid var(--fwd); }
+  .node-item.root-b { border-left: 3px solid var(--bwd); }
+  .badge-ep {
+    display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 4px;
+    margin-left: 4px; vertical-align: middle;
+  }
+  .badge-ep.start { background: rgba(79,208,224,0.2); color: var(--fwd); }
+  .badge-ep.end { background: rgba(143,160,240,0.2); color: var(--bwd); }
+  .path-item .score { font-family: var(--mono); font-size: 10px; color: var(--mute); margin-top: 2px; }
+  #nodeInfo {
+    font-size: 11px; color: var(--dim); border-top: 1px solid var(--line);
+    padding-top: 8px; min-height: 72px; white-space: pre-wrap; line-height: 1.45;
+  }
+  #hint {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 9;
+    font-size: 10px; color: var(--mute); font-family: var(--mono); pointer-events: none;
+    white-space: nowrap;
+  }
+  #err {
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: none; padding: 10px 14px; background: #3a1f1f; border: 1px solid #c45c5c;
+    border-radius: 8px; font-size: 12px; max-width: 80%;
+  }
+  @media (max-width: 900px) {
+    #layout { grid-template-columns: 1fr; }
+    #nodePanel, #pathPanel { display: none; }
+  }
+  .lang-switch {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; color: var(--mute); margin-left: 4px;
+  }
+  .lang-switch button {
+    background: transparent; border: none; color: var(--mute);
+    padding: 2px 4px; font-size: 11px; cursor: pointer;
+  }
+  .lang-switch button.active { color: var(--accent); font-weight: 600; }
+  .lang-switch button:hover { color: var(--fg); }
+</style>
+</head>
+<body>
+<div id="layout">
+  <aside id="nodePanel">
+    <div class="panel-section">
+      <h2 data-i18n="graph.typesTitle">Node types</h2>
+      <div id="typeChips" class="chips"></div>
+    </div>
+    <div class="panel-section">
+      <h2 data-i18n="graph.endpointsTitle">Source · Target</h2>
+      <div class="picker-row">
+        <label for="srcSelect" data-i18n="graph.sourceLabel">Source</label>
+        <input id="srcFilter" type="search" data-i18n="graph.searchPlaceholder" data-i18n-attr="placeholder" placeholder="Filter…" />
+        <select id="srcSelect"></select>
+      </div>
+      <div class="picker-row">
+        <label for="tgtSelect" data-i18n="graph.targetLabel">Target</label>
+        <input id="tgtFilter" type="search" data-i18n="graph.searchPlaceholder" data-i18n-attr="placeholder" placeholder="Filter…" />
+        <select id="tgtSelect"></select>
+      </div>
+      <div class="picker-actions">
+        <button type="button" id="btnAsSource" data-i18n="graph.btnAsSource">As source</button>
+        <button type="button" id="btnAsTarget" data-i18n="graph.btnAsTarget">As target</button>
+        <button type="button" id="btnFindPaths" data-i18n="graph.btnFindPaths">Find paths</button>
+      </div>
+    </div>
+    <div class="panel-section grow">
+      <h2 id="nodesTitle" data-i18n="graph.nodesTitle">Nodes · F / B</h2>
+      <div id="nodeList"></div>
+    </div>
+    <div class="panel-section">
+      <h2 data-i18n="graph.attrsTitle">Selected attributes</h2>
+      <div id="nodeInfo" data-i18n="graph.loading">Loading…</div>
+    </div>
+  </aside>
+  <div id="canvasWrap">
+    <div id="toolbar">
+      <img class="mark" id="mark" src="/assets/heatiris-mark.png" alt="HeatIris"
+        onerror="this.style.display='none';document.getElementById('markFallback').style.display='flex'" />
+      <div class="mark-fallback" id="markFallback" aria-hidden="true">HI</div>
+      <span class="title" id="toolbarTitle" data-i18n="graph.toolbarTitle">HeatIris Graph · BinTree</span>
+      <span class="meta" id="meta" data-i18n="graph.metaLoading">loading…</span>
+      <span class="sync-strip" id="syncStrip" title="share / sync">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncStripText">sync —</span>
+      </span>
+      <button type="button" id="btnSide" data-i18n="graph.btnSide" data-i18n-title="graph.btnSideTitle" title="Side camera (geometry not flattened)">Side view</button>
+      <button type="button" id="btnDemo" data-i18n="graph.btnDemo">Demo data</button>
+      <button type="button" id="btnSeedLive" data-i18n="graph.btnSeedLive">Seed live events</button>
+      <button type="button" id="btnAnalyze" data-i18n="graph.btnAnalyze">Analyze refresh</button>
+      <button type="button" id="btnReload" data-i18n="graph.btnReload">Reload</button>
+      <a class="home" href="./index.html" data-i18n="graph.home">Home</a>
+      <span class="lang-switch" role="group" data-i18n="lang.aria" data-i18n-attr="aria-label">
+        <button type="button" data-lang="en">EN</button>
+        <span aria-hidden="true">|</span>
+        <button type="button" data-lang="zh-CN">中文</button>
+      </span>
+    </div>
+    <div id="hint" data-i18n="graph.hint">Drag to orbit · scroll to zoom · click node/path to highlight full F0→B0 chain · path #1 selected by default</div>
+    <div id="err"></div>
+  </div>
+  <aside id="pathPanel">
+    <h2 id="pathsTitle" data-i18n="graph.pathsTitle">Value schemes</h2>
+    <div id="financeBanner" class="finance-banner" style="display:none" data-i18n="graph.financeSyntheticBanner">Finance tags synthesized for demo — SNAP has no native valuations</div>
+    <div id="pathHint" style="font-size:10px;color:var(--mute)" data-i18n="graph.pathsHint">Pick Source + Target, then Find paths</div>
+    <div id="pathList"></div>
+  </aside>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script src="./i18n.js"></script>
+<script type="module">
+/**
+ * HeatIris standalone BinTree 3D viewer — bidirectional layout workbench.
+ * Bidirectional: F0 (start, −X) ↔ meet plane ↔ B0 (goal, +X); topPaths tubes.
+ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const I18n = window.HeatIrisI18n;
+const t = (key, vars) => (I18n ? I18n.t(key, vars) : key);
+
+const BG = 0x0a0d12;
+const RAMP_STOPS = [0.0, 0.3, 0.55, 0.72, 0.88, 1.0];
+const RAMP_HEX = [0x2a4a8f, 0x3f74c4, 0x6fb2e0, 0xd2dae2, 0xf0b64a, 0xef8a3c];
+const FWD_TINT = new THREE.Color(0x37b0c4);
+const BWD_TINT = new THREE.Color(0x5a6fd0);
+const PATH_FALLBACK = [0x38e1c8, 0xf2b134, 0xc77dff, 0x6f8fb8, 0xef8a3c];
+
+const wrap = document.getElementById('canvasWrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(BG);
+scene.fog = new THREE.FogExp2(BG, 0.01);
+
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+scene.add(new THREE.HemisphereLight(0xaeb8c8, 0x1a2028, 0.85));
+scene.add(new THREE.AmbientLight(0x8590a0, 0.35));
+const dirKey = new THREE.DirectionalLight(0xd8dee8, 0.55);
+dirKey.position.set(10, 18, 12);
+scene.add(dirKey);
+const dirFill = new THREE.DirectionalLight(0x9aa4b4, 0.28);
+dirFill.position.set(-12, 6, -10);
+scene.add(dirFill);
+
+const world = new THREE.Group();
+scene.add(world);
+let edgeGroup = new THREE.Group();
+let labelGroup = new THREE.Group();
+let pathGroup = new THREE.Group();
+let meetGroup = new THREE.Group();
+world.add(edgeGroup, labelGroup, pathGroup, meetGroup);
+
+let grid = null;
+let scenario = null;
+let indexById = new Map();
+let meshById = new Map();
+let nodeMeshes = [];
+let selectedPathId = null;
+let highlightedMesh = null;
+let sideView = false;
+/** Prefer live graph; empty store still returns demo from API. */
+let useDemo = false;
+/** Active type/layer/edge-kind filter chips (empty = all). */
+let activeTypeFilters = new Set();
+let sourceNodeId = null;
+let targetNodeId = null;
+let lastSelectedNodeId = null;
+/** Path schemes from `/api/graph/paths` (network) or scenario.topPaths (bintree). */
+let pathSchemes = [];
+const RAMP_COLORS = RAMP_HEX.map((h) => new THREE.Color(h));
+const NETWORK_LABEL_TOP = 48;
+
+/* ---------- helpers ---------- */
+function rewardScalar(r) {
+  if (!r) return 0;
+  return (r.leads || 0) * 1 + (r.deals || 0) * 8 + (r.exposure || 0) * 0.001;
+}
+function costScalar(c) {
+  if (!c) return 0;
+  return (c.credits || 0) * 0.1 + (c.labor || 0) * 20 + (c.riskDraw || 0) * 50;
+}
+function nodeROI(n) {
+  return rewardScalar(n.reward) / (costScalar(n.cost) + 1e-6);
+}
+function pathMetrics(nodeIds) {
+  let rev = 0, cost = 0, time = 0;
+  for (const id of nodeIds) {
+    const n = indexById.get(id);
+    if (!n) continue;
+    rev += rewardScalar(n.reward);
+    cost += costScalar(n.cost);
+    time += n.cost?.time || 0;
+  }
+  return { roi: rev / (cost + 1e-6), time, reward: rev, cost };
+}
+
+function pToColor(p) {
+  const t = Math.max(0, Math.min(1, p ?? 0.7));
+  let i = 0;
+  while (i < RAMP_STOPS.length - 1 && t > RAMP_STOPS[i + 1]) i++;
+  const a = RAMP_STOPS[i];
+  const b = RAMP_STOPS[i + 1] ?? 1;
+  const f = b > a ? (t - a) / (b - a) : 0;
+  return RAMP_COLORS[i].clone().lerp(RAMP_COLORS[Math.min(i + 1, RAMP_COLORS.length - 1)], f);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function makeLabel(text, opts = {}) {
+  const { color = '#c4ccd8', bg = 'rgba(12,16,22,0.62)', scale = 1, mono = false } = opts;
+  const pad = 12, font = 42;
+  const family = mono
+    ? `'SF Mono','Cascadia Mono','Consolas',monospace`
+    : `system-ui,'Segoe UI','Microsoft YaHei',sans-serif`;
+  const cvs = document.createElement('canvas');
+  const ctx = cvs.getContext('2d');
+  ctx.font = `400 ${font}px ${family}`;
+  const w = ctx.measureText(text).width;
+  cvs.width = w + pad * 2;
+  cvs.height = font + pad * 2;
+  ctx.font = `400 ${font}px ${family}`;
+  ctx.fillStyle = bg;
+  roundRect(ctx, 0, 0, cvs.width, cvs.height, 5);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(150,165,190,0.16)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 0.75, 0.75, cvs.width - 1.5, cvs.height - 1.5, 5);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, pad, cvs.height / 2 + 1);
+  const tex = new THREE.CanvasTexture(cvs);
+  tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set((cvs.width / 100) * scale, (cvs.height / 100) * scale, 1);
+  return sp;
+}
+
+function showErr(msg) {
+  const el = document.getElementById('err');
+  el.style.display = msg ? 'block' : 'none';
+  el.textContent = msg || '';
+}
+
+function apiBaseUrl() {
+  if (location.protocol === 'http:' || location.protocol === 'https:') return '';
+  const port = Number(window.__HEATIRIS_PORT__) || 7788;
+  return `http://127.0.0.1:${port}`;
+}
+
+async function api(path, opts) {
+  const r = await fetch(apiBaseUrl() + path, { headers: { 'content-type': 'application/json' }, ...opts });
+  if (!r.ok) throw new Error(path + ' ' + r.status);
+  return r.json();
+}
+
+async function refreshSyncStrip() {
+  const dot = document.getElementById('syncDot');
+  const text = document.getElementById('syncStripText');
+  if (!dot || !text) return;
+  try {
+    const s = await api('/api/sync');
+    const on = !!s.enabled && !!s.joinGlobalHotGraph;
+    const amber = !!s.enabled && !s.joinGlobalHotGraph;
+    dot.className = 'sync-dot' + (on ? ' ok' : amber ? ' warn' : '');
+    const state = on ? t('graph.syncOn') : amber ? t('graph.syncAmber') : t('graph.syncOff');
+    const levels = (s.levels && s.levels.length) ? s.levels.join(',') : '—';
+    text.textContent = t('graph.syncStrip', { state }) + ' · ' + levels;
+  } catch {
+    dot.className = 'sync-dot';
+    text.textContent = t('graph.syncStrip', { state: '—' });
+  }
+}
+
+function resize() {
+  const w = Math.max(1, wrap.clientWidth);
+  const h = Math.max(1, wrap.clientHeight);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+/* ---------- layout (from BinTreePanel) ---------- */
+function computeLayout(root, side) {
+  const s = scenario;
+  const byStage = new Map();
+  (function walk(n) {
+    const st = n.stage ?? 0;
+    if (!byStage.has(st)) byStage.set(st, []);
+    byStage.get(st).push(n);
+    (n.children || []).forEach(walk);
+  })(root);
+  const maxStage = Math.max(0, ...byStage.keys());
+  const xDir = side === 'F' ? -1 : 1;
+  byStage.forEach((arr, stage) => {
+    const k = arr.length;
+    const x = s.meetX + xDir * (maxStage - stage + 0.5) * s.stageGap;
+    arr.forEach((n, i) => {
+      const z = (i - (k - 1) / 2) * s.branchGap;
+      n._layout = new THREE.Vector3(x, s.baseY, z);
+    });
+  });
+}
+
+function precomputeSubtreePositions(root) {
+  const visit = (n) => {
+    if (n.subtree && n.subtree.length) {
+      const parentPos = n._layout || new THREE.Vector3(0, scenario.baseY, 0);
+      const byDepth = new Map();
+      const walk = (m) => {
+        const d = m.depth || 1;
+        if (!byDepth.has(d)) byDepth.set(d, []);
+        byDepth.get(d).push(m);
+        (m.children || []).forEach(walk);
+      };
+      n.subtree.forEach(walk);
+      byDepth.forEach((arr) => {
+        const k = arr.length;
+        arr.forEach((m, i) => {
+          const z = parentPos.z + (i - (k - 1) / 2) * 1.4;
+          m._subPos = new THREE.Vector3(
+            parentPos.x,
+            parentPos.y - (m.depth || 1) * scenario.depthGap,
+            z,
+          );
+          m._world = m._subPos.clone();
+          indexById.set(m.id, m);
+        });
+      });
+    }
+    (n.children || []).forEach(visit);
+  };
+  visit(root);
+}
+
+function roiToRadius(n) {
+  const isRoot = n.id === 'F0' || n.id === 'B0';
+  const base = 0.095 + Math.min(nodeROI(n), 12) * 0.015;
+  return isRoot ? Math.max(base * 1.85, 0.32) : base;
+}
+
+function clearWorld() {
+  const disposeObj = (o) => {
+    o.traverse?.((c) => {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) {
+        if (Array.isArray(c.material)) c.material.forEach((m) => { m.map?.dispose?.(); m.dispose(); });
+        else { c.material.map?.dispose?.(); c.material.dispose(); }
+      }
+    });
+  };
+  for (const g of [edgeGroup, labelGroup, pathGroup, meetGroup]) {
+    while (g.children.length) {
+      const c = g.children[0];
+      g.remove(c);
+      disposeObj(c);
+    }
+  }
+  // also clear any leftover spheres in world (node meshes)
+  const keep = new Set([edgeGroup, labelGroup, pathGroup, meetGroup]);
+  const toRemove = [];
+  world.children.forEach((c) => { if (!keep.has(c)) toRemove.push(c); });
+  toRemove.forEach((c) => { world.remove(c); disposeObj(c); });
+  if (grid) { scene.remove(grid); disposeObj(grid); grid = null; }
+  indexById = new Map();
+  meshById = new Map();
+  nodeMeshes = [];
+  highlightedMesh = null;
+}
+
+function buildNode(n, side, parentPos) {
+  const pos = (n._layout || new THREE.Vector3(0, scenario.baseY, 0)).clone();
+  n._world = pos;
+  n._side = side;
+  indexById.set(n.id, n);
+
+  const radius = roiToRadius(n);
+  const baseColor = pToColor(n.p);
+  const tint = side === 'F' ? FWD_TINT : BWD_TINT;
+  const col = baseColor.clone().lerp(tint, 0.28);
+  const mat = new THREE.MeshStandardMaterial({
+    color: col, roughness: 0.85, metalness: 0.04,
+    emissive: col.clone().multiplyScalar(0.08),
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 28, 20), mat);
+  mesh.position.copy(pos);
+  mesh.userData = { node: n, side, kind: 'node', id: n.id, baseEmissive: mat.emissive.clone(), baseScale: 1 };
+  world.add(mesh);
+  nodeMeshes.push(mesh);
+  meshById.set(n.id, mesh);
+
+  // Root emphasis + 起点/终点
+  if (n.id === 'F0' || n.id === 'B0') {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(radius * 1.55, 0.018, 8, 48),
+      new THREE.MeshBasicMaterial({
+        color: n.id === 'F0' ? 0x4fd0e0 : 0x8fa0f0,
+        transparent: true, opacity: 0.85,
+      }),
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.copy(pos);
+    world.add(ring);
+    const ep = makeLabel(n.id === 'F0' ? t('graph.labelStartF0') : t('graph.labelEndB0'), {
+      scale: 0.78,
+      color: n.id === 'F0' ? '#4fd0e0' : '#8fa0f0',
+      bg: 'rgba(10,13,18,0.78)',
+    });
+    ep.position.copy(pos).add(new THREE.Vector3(0, radius + 0.72, 0));
+    labelGroup.add(ep);
+  }
+
+  const lb = makeLabel(n.label, { scale: n.id === 'F0' || n.id === 'B0' ? 0.78 : 0.62 });
+  lb.position.copy(pos).add(new THREE.Vector3(0, radius + 0.32, 0));
+  labelGroup.add(lb);
+
+  if (parentPos) {
+    const g = new THREE.BufferGeometry().setFromPoints([parentPos, pos]);
+    edgeGroup.add(new THREE.Line(g, new THREE.LineBasicMaterial({
+      color: side === 'F' ? 0x4a627e : 0x525a80, transparent: true, opacity: 0.4,
+    })));
+  }
+
+  (n.children || []).forEach((c) => buildNode(c, side, pos));
+
+  // Auto-expand subtree nodes that appear in topPaths (e.g. F3d-s1)
+  if (n.subtree?.length) {
+    const needed = new Set();
+    for (const p of scenario.topPaths || []) {
+      for (const id of p.nodes || []) needed.add(id);
+    }
+    const hasNeeded = n.subtree.some(function check(m) {
+      if (needed.has(m.id)) return true;
+      return (m.children || []).some(check);
+    });
+    if (hasNeeded) {
+      buildSubtreeBranch(n, side, pos);
+    } else {
+      // cloud placeholder
+      const cpos = pos.clone().add(new THREE.Vector3(0, -scenario.depthGap, 0));
+      const cloud = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 20, 14),
+        new THREE.MeshStandardMaterial({
+          color: 0x6b7890, transparent: true, opacity: 0.22, roughness: 0.95,
+          emissive: 0x1c2432, emissiveIntensity: 0.3,
+        }),
+      );
+      cloud.position.copy(cpos);
+      cloud.userData = { kind: 'cloud', parentNode: n, side, parentPos: pos };
+      world.add(cloud);
+      nodeMeshes.push(cloud);
+      const lg = new THREE.BufferGeometry().setFromPoints([pos, cpos]);
+      const line = new THREE.Line(lg, new THREE.LineDashedMaterial({
+        color: 0x5a6578, transparent: true, opacity: 0.45, dashSize: 0.24, gapSize: 0.18,
+      }));
+      line.computeLineDistances();
+      edgeGroup.add(line);
+      const clb = makeLabel(t('graph.substeps', { n: n.subtree.length }), { scale: 0.55, color: '#9aa4b4' });
+      clb.position.copy(cpos).add(new THREE.Vector3(0, 0.5, 0));
+      labelGroup.add(clb);
+    }
+  }
+}
+
+function buildSubtreeBranch(parentNode, side, parentPos) {
+  const byDepth = new Map();
+  const walk = (m) => {
+    const d = m.depth || 1;
+    if (!byDepth.has(d)) byDepth.set(d, []);
+    byDepth.get(d).push(m);
+    (m.children || []).forEach(walk);
+  };
+  parentNode.subtree.forEach(walk);
+  byDepth.forEach((arr) => {
+    const k = arr.length;
+    arr.forEach((m, i) => {
+      if (!m._subPos) {
+        const z = parentPos.z + (i - (k - 1) / 2) * 1.4;
+        m._subPos = new THREE.Vector3(parentPos.x, parentPos.y - (m.depth || 1) * scenario.depthGap, z);
+      }
+    });
+  });
+  parentNode.subtree.forEach((child) => buildSubtreeNode(child, side, parentPos));
+}
+
+function buildSubtreeNode(n, side, parentPos) {
+  const pos = n._subPos || parentPos.clone().add(new THREE.Vector3(0, -scenario.depthGap, 0));
+  n._world = pos;
+  n._side = side;
+  indexById.set(n.id, n);
+  const radius = roiToRadius(n);
+  const col = pToColor(n.p).clone().lerp(side === 'F' ? FWD_TINT : BWD_TINT, 0.28);
+  const baseEmis = col.clone().multiplyScalar(0.08);
+  const mat = new THREE.MeshStandardMaterial({
+    color: col, roughness: 0.85, metalness: 0.04, emissive: baseEmis, transparent: true, opacity: 1,
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 24, 16), mat);
+  mesh.position.copy(pos);
+  mesh.userData = { node: n, side, kind: 'node', id: n.id, baseEmissive: baseEmis.clone(), baseScale: 1 };
+  world.add(mesh);
+  nodeMeshes.push(mesh);
+  meshById.set(n.id, mesh);
+
+  const g = new THREE.BufferGeometry().setFromPoints([parentPos, pos]);
+  const line = new THREE.Line(g, new THREE.LineDashedMaterial({
+    color: 0x6b8ea0, transparent: true, opacity: 0.5, dashSize: 0.22, gapSize: 0.16,
+  }));
+  line.computeLineDistances();
+  edgeGroup.add(line);
+
+  const lb = makeLabel(n.label, { scale: 0.58, color: '#b4bdca' });
+  lb.position.copy(pos).add(new THREE.Vector3(0, radius + 0.28, 0));
+  labelGroup.add(lb);
+
+  (n.children || []).forEach((c) => buildSubtreeNode(c, side, pos));
+}
+
+function buildMeetPlane() {
+  const s = scenario;
+  const geo = new THREE.PlaneGeometry(11, 9);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x3a4c66, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false,
+  });
+  const plane = new THREE.Mesh(geo, mat);
+  plane.rotation.y = Math.PI / 2;
+  plane.position.set(s.meetX, s.baseY - 2.5, 0);
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geo),
+    new THREE.LineDashedMaterial({ color: 0x6f8296, transparent: true, opacity: 0.45, dashSize: 0.5, gapSize: 0.4 }),
+  );
+  edges.computeLineDistances();
+  edges.rotation.y = Math.PI / 2;
+  edges.position.copy(plane.position);
+  const lb = makeLabel(t('graph.meetPlane'), { scale: 0.85, color: '#9fb0c4', bg: 'rgba(14,20,28,0.72)' });
+  lb.position.set(s.meetX, s.baseY + 2.6, 0);
+  meetGroup.add(plane, edges, lb);
+}
+
+function buildTopPaths() {
+  (scenario.topPaths || []).forEach((path, i) => {
+    const pts = (path.nodes || [])
+      .map((id) => {
+        const n = indexById.get(id);
+        return n && n._world ? n._world.clone() : null;
+      })
+      .filter(Boolean);
+    if (pts.length < 2) return;
+    const color = path.color ?? PATH_FALLBACK[i % PATH_FALLBACK.length];
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 120, 0.025, 8, false),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 }),
+    );
+    tube.userData = { pathId: path.id, pathIndex: i, nodeIds: path.nodes, baseOpacity: 0.55 };
+    pathGroup.add(tube);
+
+    const arrowCol = new THREE.Color(color);
+    for (let a = 1; a <= 5; a++) {
+      const u = a / 6;
+      const p0 = curve.getPointAt(u);
+      const tan = curve.getTangentAt(u).normalize();
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.09, 0.26, 10),
+        new THREE.MeshBasicMaterial({ color: arrowCol, transparent: true, opacity: 0.85 }),
+      );
+      cone.position.copy(p0);
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
+      cone.userData = { pathId: path.id, pathIndex: i, nodeIds: path.nodes };
+      pathGroup.add(cone);
+    }
+
+    const m = pathMetrics(path.nodes);
+    const lb = makeLabel(`#${i + 1}  ROI ${m.roi.toFixed(1)} · ${m.time.toFixed(1)}h`, {
+      scale: 0.68, color: '#0a0d12', bg: '#' + Number(color).toString(16).padStart(6, '0'), mono: true,
+    });
+    lb.position.copy(pts[Math.floor(pts.length / 2)]).add(new THREE.Vector3(0, 1.0, 0));
+    lb.userData = { pathId: path.id };
+    pathGroup.add(lb);
+  });
+}
+
+function buildAxisLabels() {
+  const by = scenario.baseY;
+  const add = (text, pos, color) => {
+    const lb = makeLabel(text, { scale: 0.9, color });
+    lb.position.copy(pos);
+    labelGroup.add(lb);
+  };
+  add(t('graph.forwardRoot'), new THREE.Vector3(-11.5, by + 1.2, 0), '#4fd0e0');
+  add(t('graph.backwardRoot'), new THREE.Vector3(11.5, by + 1.2, 0), '#8fa0f0');
+}
+
+function collectNodes(root, side, out) {
+  if (!root) return;
+  out.push({ ...root, _side: side });
+  (root.children || []).forEach((c) => collectNodes(c, side, out));
+  (root.subtree || []).forEach((c) => {
+    const walk = (m) => {
+      out.push({ ...m, _side: side });
+      (m.children || []).forEach(walk);
+    };
+    walk(c);
+  });
+}
+
+function isBinTreeScenario(sc) {
+  return sc && sc.forward && typeof sc.forward === 'object' && !Array.isArray(sc.forward) && sc.forward.id
+    && sc.backward && typeof sc.backward === 'object' && sc.backward.id;
+}
+
+function isNetworkScenario(sc) {
+  return !!(sc && (sc.mode === 'network' || (sc.network && Array.isArray(sc.network.nodes))));
+}
+
+function syncChromeForMode() {
+  const net = isNetworkScenario(scenario);
+  const titleEl = document.getElementById('toolbarTitle');
+  const nodesTitle = document.getElementById('nodesTitle');
+  const pathsTitle = document.getElementById('pathsTitle');
+  const hint = document.getElementById('hint');
+  if (titleEl) {
+    titleEl.textContent = net ? t('graph.toolbarTitleNetwork') : t('graph.toolbarTitle');
+    titleEl.removeAttribute('data-i18n');
+  }
+  if (nodesTitle) {
+    nodesTitle.textContent = net ? t('graph.nodesTitleNetwork') : t('graph.nodesTitle');
+    nodesTitle.removeAttribute('data-i18n');
+  }
+  if (pathsTitle) {
+    pathsTitle.textContent = net ? t('graph.pathsTitleNetwork') : t('graph.pathsTitle');
+    pathsTitle.removeAttribute('data-i18n');
+  }
+  if (hint) {
+    hint.textContent = net ? t('graph.hintNetwork') : t('graph.hint');
+    hint.removeAttribute('data-i18n');
+  }
+}
+
+function addSceneGrid(size = 40) {
+  grid = new THREE.GridHelper(size, 40, 0x2a323e, 0x171c23);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.5;
+  grid.position.y = (scenario?.baseY ?? 5.5) - 0.01;
+  scene.add(grid);
+}
+
+/** Generic node–edge 3D projection (social / L2 correlates, etc.). */
+function buildNetwork(sc) {
+  scenario = {
+    meetX: 0, stageGap: 3.4, branchGap: 2.15, depthGap: 2.4, baseY: 5.5, gamma: 0.9,
+    ...sc,
+    mode: 'network',
+  };
+  clearWorld();
+  addSceneGrid(48);
+
+  const net = scenario.network || { nodes: [], edges: [], totalNodes: 0, totalEdges: 0, sampled: false };
+  const nodes = net.nodes || [];
+  const edges = net.edges || [];
+  const maxDeg = nodes.length ? Math.max(1, ...nodes.map((n) => n.degree || 0)) : 1;
+  const labelIds = new Set(
+    [...nodes]
+      .sort((a, b) => (b.degree || 0) - (a.degree || 0))
+      .slice(0, NETWORK_LABEL_TOP)
+      .map((n) => n.id),
+  );
+
+  const posById = new Map();
+  for (const n of nodes) {
+    const pos = new THREE.Vector3(n.x || 0, n.y ?? scenario.baseY, n.z || 0);
+    posById.set(n.id, pos);
+    n._world = pos;
+    n._side = 'N';
+    indexById.set(n.id, n);
+
+    const tDeg = (n.degree || 0) / maxDeg;
+    const radius = 0.12 + tDeg * 0.38;
+    const col = pToColor(0.35 + tDeg * 0.55).clone().lerp(FWD_TINT, 0.2);
+    const mat = new THREE.MeshStandardMaterial({
+      color: col, roughness: 0.85, metalness: 0.04,
+      emissive: col.clone().multiplyScalar(0.08),
+    });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 16), mat);
+    mesh.position.copy(pos);
+    mesh.userData = { node: n, side: 'N', kind: 'node', id: n.id, baseEmissive: mat.emissive.clone(), baseScale: 1 };
+    world.add(mesh);
+    nodeMeshes.push(mesh);
+    meshById.set(n.id, mesh);
+
+    if (labelIds.has(n.id)) {
+      const short = (n.label || n.id).replace(/^social:user:/, 'u:');
+      const lb = makeLabel(short, { scale: 0.5, color: '#b8c2d0' });
+      lb.position.copy(pos).add(new THREE.Vector3(0, radius + 0.28, 0));
+      labelGroup.add(lb);
+    }
+  }
+
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x3a4a60, transparent: true, opacity: 0.28 });
+  for (const e of edges) {
+    const a = posById.get(e.from);
+    const b = posById.get(e.to);
+    if (!a || !b) continue;
+    const g = new THREE.BufferGeometry().setFromPoints([a, b]);
+    edgeGroup.add(new THREE.Line(g, edgeMat));
+  }
+
+  if (!sideView) {
+    // Slight elevation + Z offset so fork depth (Z) is readable while graph stays mostly planar
+    camera.position.set(0, scenario.baseY + 14, 26);
+    controls.target.set(0, scenario.baseY, 0);
+    controls.enableRotate = true;
+  }
+  controls.update();
+
+  const shown = nodes.length;
+  const totalN = net.totalNodes ?? shown;
+  const totalE = net.totalEdges ?? edges.length;
+  document.getElementById('meta').textContent =
+    `${scenario.name || 'network'} · ${scenario.source || '?'} · view ${shown}/${totalN} nodes · ${edges.length}/${totalE} edges` +
+    (net.sampled ? ' · sampled' : '') +
+    (scenario.demo ? ' · demo' : '');
+
+  syncChromeForMode();
+  pathSchemes = [];
+  selectedPathId = null;
+  clearPathTubes();
+  highlightPath(null);
+  document.getElementById('nodeInfo').textContent = t('graph.networkInfo', {
+    shown: String(shown),
+    totalNodes: String(totalN),
+    edges: String(edges.length),
+    totalEdges: String(totalE),
+  });
+  renderTypeChips();
+  renderEndpointSelects();
+  renderPathList();
+  renderNodeList();
+}
+
+function build(sc) {
+  if (isNetworkScenario(sc)) {
+    buildNetwork(sc);
+    return;
+  }
+  if (!isBinTreeScenario(sc)) {
+    showErr(t('graph.errMissingTree'));
+    return;
+  }
+  scenario = {
+    meetX: 0, stageGap: 3.4, branchGap: 2.15, depthGap: 2.4, baseY: 5.5, gamma: 0.9,
+    ...sc,
+    mode: sc.mode || 'bintree',
+  };
+  clearWorld();
+
+  // grid + axes
+  addSceneGrid(40);
+
+  const by = scenario.baseY;
+  const axisMat = (c) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.32 });
+  const ax = (a, b, c) => {
+    const g = new THREE.BufferGeometry().setFromPoints([a, b]);
+    world.add(new THREE.Line(g, axisMat(c)));
+  };
+  ax(new THREE.Vector3(-13, by, 0), new THREE.Vector3(13, by, 0), 0x5f7286);
+  ax(new THREE.Vector3(0, by, -9), new THREE.Vector3(0, by, 9), 0x556072);
+  ax(new THREE.Vector3(0, by, 0), new THREE.Vector3(0, by - 10, 0), 0x6a6478);
+
+  computeLayout(scenario.forward, 'F');
+  computeLayout(scenario.backward, 'B');
+  precomputeSubtreePositions(scenario.forward);
+  precomputeSubtreePositions(scenario.backward);
+
+  buildMeetPlane();
+  buildNode(scenario.forward, 'F', null);
+  buildNode(scenario.backward, 'B', null);
+  buildTopPaths();
+  buildAxisLabels();
+
+  // default camera: 3D orbit toward meet plane
+  if (!sideView) {
+    camera.position.set(0, scenario.baseY + 22, 11);
+    controls.target.set(scenario.meetX, scenario.baseY, 0);
+    controls.enableRotate = true;
+  }
+  controls.update();
+
+  const nCount = indexById.size;
+  document.getElementById('meta').textContent =
+    `${scenario.name || 'graph'} · ${scenario.source || '?'} · nodes=${nCount} paths=${(scenario.topPaths || []).length}` +
+    (scenario.demo ? ' · demo' : '');
+
+  syncChromeForMode();
+  pathSchemes = [];
+  renderTypeChips();
+  renderEndpointSelects();
+  renderNodeList();
+  renderPathList();
+
+  // Auto-select path #1 (full F0→B0 chain)
+  const first = (scenario.topPaths || [])[0];
+  if (first) {
+    highlightPath(first.id);
+    document.getElementById('nodeInfo').textContent = t('graph.defaultPath', {
+      label: first.label || first.id,
+      nodes: (first.nodes || []).join(' → '),
+    });
+  } else {
+    highlightPath(null);
+    document.getElementById('nodeInfo').textContent = t('graph.noTopPaths');
+  }
+  renderPathList();
+  renderNodeList();
+}
+
+/* ---------- UI lists / filters / paths ---------- */
+function nodeTypeKey(n) {
+  if (!n) return '—';
+  if (n.label) return String(n.label);
+  if (n.layer) return String(n.layer);
+  return 'node';
+}
+
+function allViewNodes() {
+  if (!scenario) return [];
+  if (isNetworkScenario(scenario)) {
+    return [...(scenario.network?.nodes || [])]
+      .sort((a, b) => (b.degree || 0) - (a.degree || 0) || String(a.id).localeCompare(String(b.id)));
+  }
+  const items = [];
+  collectNodes(scenario.forward, 'F', items);
+  collectNodes(scenario.backward, 'B', items);
+  const seen = new Set();
+  return items.filter((n) => {
+    if (seen.has(n.id)) return false;
+    seen.add(n.id);
+    return true;
+  });
+}
+
+function edgeKindKeys() {
+  const edges = isNetworkScenario(scenario)
+    ? (scenario.network?.edges || scenario.edges || [])
+    : (scenario?.edges || []);
+  const kinds = new Set();
+  for (const e of edges) if (e.type) kinds.add(`edge:${e.type}`);
+  return [...kinds].sort();
+}
+
+function renderTypeChips() {
+  const box = document.getElementById('typeChips');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!scenario) return;
+  const typeCounts = new Map();
+  for (const n of allViewNodes()) {
+    const k = nodeTypeKey(n);
+    typeCounts.set(k, (typeCounts.get(k) || 0) + 1);
+    if (n.layer) typeCounts.set(`L:${n.layer}`, (typeCounts.get(`L:${n.layer}`) || 0) + 1);
+  }
+  for (const ek of edgeKindKeys()) typeCounts.set(ek, (typeCounts.get(ek) || 0) + 1);
+
+  const keys = [...typeCounts.keys()].sort((a, b) => a.localeCompare(b));
+  if (!keys.length) {
+    box.innerHTML = `<span class="chip" style="cursor:default">${t('graph.noTypes')}</span>`;
+    return;
+  }
+  keys.forEach((key) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'chip' + (activeTypeFilters.has(key) ? ' on' : '');
+    el.textContent = `${key} (${typeCounts.get(key)})`;
+    el.addEventListener('click', () => {
+      if (activeTypeFilters.has(key)) activeTypeFilters.delete(key);
+      else activeTypeFilters.add(key);
+      renderTypeChips();
+      renderNodeList();
+      renderEndpointSelects();
+      applyTypeVisibility();
+    });
+    box.appendChild(el);
+  });
+}
+
+function nodePassesFilters(n) {
+  if (!activeTypeFilters.size) return true;
+  const keys = [nodeTypeKey(n)];
+  if (n.layer) keys.push(`L:${n.layer}`);
+  // Edge-kind chips keep nodes that touch that edge type
+  const edgeKeys = [...activeTypeFilters].filter((k) => k.startsWith('edge:'));
+  if (edgeKeys.length) {
+    const edges = isNetworkScenario(scenario)
+      ? (scenario.network?.edges || [])
+      : (scenario?.edges || []);
+    const touch = edgeKeys.some((ek) => {
+      const typ = ek.slice(5);
+      return edges.some((e) => e.type === typ && (e.from === n.id || e.to === n.id));
+    });
+    if (touch) return true;
+  }
+  const nonEdge = [...activeTypeFilters].filter((k) => !k.startsWith('edge:'));
+  if (!nonEdge.length) return edgeKeys.length ? false : true;
+  return nonEdge.some((k) => keys.includes(k));
+}
+
+function applyTypeVisibility() {
+  if (!activeTypeFilters.size) {
+    for (const mesh of nodeMeshes) {
+      if (mesh.userData.kind !== 'node') continue;
+      mesh.visible = true;
+    }
+    return;
+  }
+  for (const mesh of nodeMeshes) {
+    if (mesh.userData.kind !== 'node') continue;
+    const n = indexById.get(mesh.userData.id);
+    mesh.visible = n ? nodePassesFilters(n) : true;
+  }
+}
+
+function shortNodeLabel(n) {
+  return String(n?.label || n?.id || '').replace(/^social:user:/, 'u:');
+}
+
+function fillSelect(sel, filterText, selectedId) {
+  if (!sel) return;
+  const q = (filterText || '').trim().toLowerCase();
+  const prev = selectedId;
+  sel.innerHTML = `<option value="">${t('graph.selectPlaceholder')}</option>`;
+  for (const n of allViewNodes()) {
+    if (!nodePassesFilters(n)) continue;
+    const label = `${shortNodeLabel(n)} · ${n.id}`;
+    if (q && !label.toLowerCase().includes(q) && !String(n.id).toLowerCase().includes(q)) continue;
+    const opt = document.createElement('option');
+    opt.value = n.id;
+    opt.textContent = label;
+    sel.appendChild(opt);
+  }
+  if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+}
+
+function renderEndpointSelects() {
+  fillSelect(document.getElementById('srcSelect'), document.getElementById('srcFilter')?.value, sourceNodeId);
+  fillSelect(document.getElementById('tgtSelect'), document.getElementById('tgtFilter')?.value, targetNodeId);
+}
+
+function clearPathTubes() {
+  const disposeObj = (o) => {
+    o.traverse?.((c) => {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) {
+        if (Array.isArray(c.material)) c.material.forEach((m) => { m.map?.dispose?.(); m.dispose(); });
+        else { c.material.map?.dispose?.(); c.material.dispose(); }
+      }
+    });
+  };
+  while (pathGroup.children.length) {
+    const c = pathGroup.children[0];
+    pathGroup.remove(c);
+    disposeObj(c);
+  }
+}
+
+function buildSchemeTubes(schemes) {
+  clearPathTubes();
+  schemes.forEach((path, i) => {
+    const pts = (path.nodes || [])
+      .map((id) => {
+        const n = indexById.get(id);
+        return n && n._world ? n._world.clone() : null;
+      })
+      .filter(Boolean);
+    if (pts.length < 2) return;
+    const color = path.color ?? PATH_FALLBACK[i % PATH_FALLBACK.length];
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 80, 0.03, 8, false),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 }),
+    );
+    tube.userData = { pathId: path.id, pathIndex: i, nodeIds: path.nodes, baseOpacity: 0.55 };
+    pathGroup.add(tube);
+  });
+}
+
+function activePathList() {
+  if (pathSchemes.length) return pathSchemes;
+  return scenario?.topPaths || [];
+}
+
+function renderNodeList() {
+  const box = document.getElementById('nodeList');
+  box.innerHTML = '';
+  if (!scenario) return;
+
+  const uniq = allViewNodes().filter(nodePassesFilters);
+  const activePath = selectedPathId
+    ? activePathList().find((p) => p.id === selectedPathId)
+    : null;
+  const onPath = activePath ? new Set(activePath.nodes || []) : null;
+  const selId = highlightedMesh?.userData?.id || lastSelectedNodeId;
+
+  uniq.forEach((n) => {
+    const el = document.createElement('div');
+    const isRoot = n.id === 'F0' || n.id === 'B0';
+    el.className = 'node-item'
+      + (n.id === 'F0' ? ' root-f' : '')
+      + (n.id === 'B0' ? ' root-b' : '')
+      + ((onPath && onPath.has(n.id)) || selId === n.id ? ' sel' : '')
+      + (n.id === sourceNodeId ? ' root-f' : '')
+      + (n.id === targetNodeId ? ' root-b' : '');
+    let badge = '';
+    if (n.id === 'F0' || n.id === sourceNodeId) badge += `<span class="badge-ep start">${t('graph.badgeStart')}</span>`;
+    if (n.id === 'B0' || n.id === targetNodeId) badge += `<span class="badge-ep end">${t('graph.badgeEnd')}</span>`;
+    const short = shortNodeLabel(n);
+    const deg = n.degree != null ? ` · deg ${n.degree}` : '';
+    const side = n._side && n._side !== 'N' ? ` · ${n._side}` : '';
+    el.innerHTML =
+      `<div>${short}${badge}</div>` +
+      `<div class="id">${n.id}${side}${deg}${isRoot ? ' · root' : ''}</div>`;
+    el.addEventListener('click', () => selectNode(n.id));
+    box.appendChild(el);
+  });
+}
+
+function formatOperationMix(mix) {
+  if (!mix || typeof mix !== 'object') return '—';
+  const parts = Object.entries(mix)
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => `${k}×${n}`);
+  return parts.length ? parts.join(' ') : '—';
+}
+
+function formatSchemeMetrics(m) {
+  if (!m) return '';
+  // Finance-first: S/K/efficiency/BS/BOPM/recommendation — hops are not product metrics
+  if (m.underlyingValue != null || m.executionCost != null || m.efficiency != null) {
+    const rec = String(m.recommendation || '—');
+    const recClass =
+      rec === 'execute' ? 'rec-execute' : rec === 'defer' ? 'rec-defer' : rec === 'abandon' ? 'rec-abandon' : '';
+    return (
+      `<div class="metric-grid">` +
+      `<span>S <b>${Number(m.underlyingValue ?? 0).toFixed(1)}</b></span>` +
+      `<span>K <b>${Number(m.executionCost ?? 0).toFixed(1)}</b></span>` +
+      `<span>Eff <b>${Number(m.efficiency ?? 0).toFixed(3)}</b></span>` +
+      `<span>ROI <b>${Number(m.pathRoi ?? m.efficiency ?? 0).toFixed(3)}</b></span>` +
+      `<span>BS <b>${Number(m.blackScholesValue ?? 0).toFixed(2)}</b></span>` +
+      `<span>BOPM <b>${Number(m.bopmTreeValue ?? 0).toFixed(2)}</b></span>` +
+      `<span>Rec <b class="${recClass}">${rec}</b></span>` +
+      `<span>ops <b>${formatOperationMix(m.operationMix)}</b></span>` +
+      `</div>`
+    );
+  }
+  // Legacy / BinTree fallback
+  return (
+    `<div class="metric-grid">` +
+    `<span>nodes <b>${m.intermediaries != null ? (m.intermediaries + 2) : '—'}</b></span>` +
+    `<span>weight <b>${Number(m.totalWeight ?? 0).toFixed(2)}</b></span>` +
+    `</div>`
+  );
+}
+
+function renderPathList() {
+  const box = document.getElementById('pathList');
+  const hint = document.getElementById('pathHint');
+  const banner = document.getElementById('financeBanner');
+  box.innerHTML = '';
+  if (hint) {
+    hint.textContent = pathSchemes.length
+      ? t('graph.pathsHintReady', { n: String(pathSchemes.length) })
+      : (isNetworkScenario(scenario) ? t('graph.pathsHint') : t('graph.pathsHintBinTree'));
+  }
+  if (banner) {
+    const synth =
+      lastPathsDataProfile === 'finance-synthetic' ||
+      pathSchemes.some((p) => p.dataProfile === 'finance-synthetic');
+    banner.style.display = synth ? 'block' : 'none';
+    if (synth) banner.textContent = t('graph.financeSyntheticBanner');
+  }
+
+  const paths = activePathList();
+  if (isNetworkScenario(scenario) && !pathSchemes.length) {
+    box.innerHTML =
+      `<div class="path-item" style="cursor:default;opacity:.75">` +
+      `<div>${t('graph.pathsNeedEndpoints')}</div>` +
+      `<div class="score">${t('graph.pathsDemoMetrics')}</div></div>`;
+    return;
+  }
+  if (!paths.length) {
+    box.innerHTML = `<div class="path-item" style="cursor:default;opacity:.6">${t('graph.noPaths')}</div>`;
+    return;
+  }
+  paths.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'path-item' + (selectedPathId === p.id ? ' sel' : '');
+    const sw = '#' + (p.color ?? PATH_FALLBACK[i % PATH_FALLBACK.length]).toString(16).padStart(6, '0');
+    const m = p.metrics || pathMetrics(p.nodes || []);
+    const title = p.label || p.id || `#${i + 1}`;
+    const chain = (p.nodes || []).map((id) => {
+      const n = indexById.get(id);
+      return shortNodeLabel(n || { id });
+    }).join(' → ');
+    el.innerHTML =
+      `<div style="display:flex;gap:8px;align-items:center">` +
+      `<span style="width:10px;height:10px;border-radius:50%;background:${sw};flex-shrink:0"></span>` +
+      `<span>#${i + 1} ${title}</span></div>` +
+      (p.metrics
+        ? formatSchemeMetrics(p.metrics)
+        : `<div class="score">${(p.nodes || []).length} nodes · ROI ${m.roi.toFixed(1)} · ${m.time.toFixed(1)}h` +
+          (p.score != null ? ` · score ${Number(p.score).toFixed(2)}` : '') + `</div>`) +
+      `<div class="chain">${chain}</div>`;
+    el.addEventListener('click', () => {
+      selectPathScheme(p, i);
+    });
+    box.appendChild(el);
+  });
+}
+
+function selectPathScheme(p, i) {
+  highlightPath(p.id);
+  renderPathList();
+  renderNodeList();
+  const m = p.metrics;
+  document.getElementById('nodeInfo').textContent = m && m.underlyingValue != null
+    ? t('graph.pathSchemeInfo', {
+        n: i + 1,
+        S: Number(m.underlyingValue).toFixed(1),
+        K: Number(m.executionCost).toFixed(1),
+        eff: Number(m.efficiency).toFixed(3),
+        rec: String(m.recommendation || '—'),
+        nodes: (p.nodes || []).join(' → '),
+      })
+    : t('graph.pathInfo', {
+        n: i + 1,
+        label: p.label || p.id,
+        nodes: (p.nodes || []).join(' → '),
+      });
+}
+
+/** Last `/api/graph/paths` dataProfile for synthetic-finance banner. */
+let lastPathsDataProfile = '';
+
+async function findPathsBetween(from, to) {
+  if (!from || !to) {
+    showErr(t('graph.errNeedEndpoints'));
+    return;
+  }
+  showErr('');
+  try {
+    const q = new URLSearchParams({ from, to, k: '5' });
+    if (useDemo) q.set('demo', '1');
+    const r = await api('/api/graph/paths?' + q.toString());
+    lastPathsDataProfile = r.dataProfile || '';
+    pathSchemes = (r.paths || []).map((p, i) => ({
+      ...p,
+      dataProfile: r.dataProfile,
+      color: PATH_FALLBACK[i % PATH_FALLBACK.length],
+      label: t('graph.pathSchemeLabel', {
+        n: i + 1,
+        eff: Number(p.metrics?.efficiency ?? 0).toFixed(2),
+        rec: String(p.metrics?.recommendation || '—'),
+      }),
+    }));
+    if (isNetworkScenario(scenario)) buildSchemeTubes(pathSchemes);
+    else {
+      // BinTree: overlay schemes into topPaths highlight set
+      scenario.topPaths = pathSchemes.map((p) => ({
+        id: p.id,
+        label: p.label,
+        color: p.color,
+        nodes: p.nodes,
+        score: p.metrics?.score,
+      }));
+      clearPathTubes();
+      buildTopPaths();
+    }
+    selectedPathId = pathSchemes[0]?.id || null;
+    if (selectedPathId) highlightPath(selectedPathId);
+    else highlightPath(null);
+    renderPathList();
+    renderNodeList();
+    if (!pathSchemes.length) {
+      document.getElementById('nodeInfo').textContent = r.message || t('graph.noPaths');
+    } else {
+      selectPathScheme(pathSchemes[0], 0);
+    }
+  } catch (err) {
+    showErr(String(err.message || err));
+  }
+}
+
+function showNodeAttributes(nodeId) {
+  const node = indexById.get(nodeId);
+  const el = document.getElementById('nodeInfo');
+  if (!node) {
+    el.textContent = t('graph.nodeNotInPath', { label: nodeId });
+    return;
+  }
+  const payload = node.payload && typeof node.payload === 'object' ? node.payload : null;
+  const lines = [
+    t('graph.attrId', { id: node.id }),
+    t('graph.attrLabel', { label: node.label || '—' }),
+    t('graph.attrLayer', { layer: node.layer || '—' }),
+    t('graph.attrDegree', { degree: String(node.degree ?? '—') }),
+    t('graph.attrType', { type: nodeTypeKey(node) }),
+  ];
+  if (node.id === sourceNodeId) lines.push(t('graph.attrRoleSource'));
+  if (node.id === targetNodeId) lines.push(t('graph.attrRoleTarget'));
+  if (payload) {
+    for (const [k, v] of Object.entries(payload).slice(0, 12)) {
+      lines.push(`${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`);
+    }
+  }
+  el.textContent = lines.join('\n');
+}
+
+function pickBestPath(nodeId) {
+  const matching = activePathList()
+    .map((p, index) => ({ p, index }))
+    .filter(({ p }) => (p.nodes || []).includes(nodeId));
+  if (!matching.length) return null;
+  matching.sort((a, b) => {
+    if (a.p.nodes.length !== b.p.nodes.length) return a.p.nodes.length - b.p.nodes.length;
+    return a.index - b.index;
+  });
+  return matching[0].p;
+}
+
+function highlightPath(pathId) {
+  selectedPathId = pathId;
+  const active = pathId ? activePathList().find((p) => p.id === pathId) : null;
+  const set = active ? new Set(active.nodes || []) : null;
+
+  for (const mesh of nodeMeshes) {
+    if (mesh.userData.kind === 'cloud') continue;
+    const id = mesh.userData.id;
+    const on = !set || set.has(id);
+    const mat = mesh.material;
+    if (mesh.userData.baseEmissive) mat.emissive.copy(mesh.userData.baseEmissive);
+    mat.transparent = true;
+    mat.opacity = on ? 1 : 0.16;
+    const rootBoost = (id === 'F0' || id === 'B0') ? 1.15 : 1;
+    mesh.scale.setScalar(on && set ? 1.35 * rootBoost : rootBoost);
+    if (on && set) mat.emissive.setHex(0x4fd0e0).multiplyScalar(0.28);
+  }
+  // emphasize F0/B0 or Source/Target endpoints
+  if (set) {
+    for (const rid of ['F0', 'B0', sourceNodeId, targetNodeId]) {
+      if (!rid || !set.has(rid)) continue;
+      const m = meshById.get(rid);
+      if (m) {
+        const isStart = rid === 'F0' || rid === sourceNodeId;
+        m.scale.setScalar(1.55);
+        m.material.emissive.setHex(isStart ? 0x4fd0e0 : 0x8fa0f0).multiplyScalar(0.4);
+      }
+    }
+  }
+  pathGroup.traverse((obj) => {
+    const ud = obj.userData;
+    if (!ud || ud.pathId == null) return;
+    const mat = obj.material;
+    if (!mat || typeof mat.opacity !== 'number') return;
+    const on = !pathId || ud.pathId === pathId;
+    const base = ud.baseOpacity ?? 0.55;
+    mat.opacity = on ? (pathId ? 0.95 : base) : 0.06;
+    if (obj.scale && ud.pathIndex != null) obj.scale.setScalar(on && pathId ? 1.8 : 1);
+  });
+}
+
+function selectNode(nodeId) {
+  const path = pickBestPath(nodeId);
+  const mesh = meshById.get(nodeId);
+  lastSelectedNodeId = nodeId;
+  highlightedMesh = mesh || null;
+  // Click-to-assign: empty source → source; else empty target → target
+  if (!sourceNodeId) {
+    sourceNodeId = nodeId;
+    renderEndpointSelects();
+  } else if (!targetNodeId && nodeId !== sourceNodeId) {
+    targetNodeId = nodeId;
+    renderEndpointSelects();
+  }
+  showNodeAttributes(nodeId);
+  if (path) {
+    highlightPath(path.id);
+  } else {
+    highlightPath(selectedPathId);
+    if (mesh) {
+      mesh.scale.setScalar(1.4);
+      mesh.material.emissive.setHex(0xaeb8c8).multiplyScalar(0.4);
+    }
+  }
+  renderPathList();
+  renderNodeList();
+}
+
+/* ---------- picking ---------- */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downPos = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!downPos) return;
+  const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  downPos = null;
+  if (moved > 6) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const pickable = nodeMeshes.filter((m) => m.userData.kind === 'node' || m.userData.kind === 'cloud');
+  const hit = raycaster.intersectObjects(pickable, false)[0];
+  if (!hit) return;
+  if (hit.object.userData.kind === 'cloud') {
+    const ud = hit.object.userData;
+    hit.object.visible = false;
+    buildSubtreeBranch(ud.parentNode, ud.side, ud.parentPos);
+    if (selectedPathId) highlightPath(selectedPathId);
+    renderNodeList();
+    return;
+  }
+  selectNode(hit.object.userData.id);
+});
+
+function setSideView(on) {
+  sideView = on;
+  document.getElementById('btnSide').classList.toggle('active', on);
+  const by = scenario?.baseY ?? 5.5;
+  if (on) {
+    // Side orbit — geometry stays 3D (NOT flattened)
+    camera.position.set(28, by + 2, 0.01);
+    controls.target.set(0, by, 0);
+    controls.enableRotate = true; // still allow slight orbit; user asked not flatten
+  } else {
+    camera.position.set(0, by + 22, 11);
+    controls.target.set(scenario?.meetX ?? 0, by, 0);
+    controls.enableRotate = true;
+  }
+  controls.update();
+}
+
+async function loadOfflineDemo() {
+  try {
+    const r = await fetch('./demo-scenario.json');
+    if (r.ok) return await r.json();
+  } catch { /* ignore */ }
+  return null;
+}
+
+async function loadScenario() {
+  showErr('');
+  const forceDemo = useDemo;
+  try {
+    const q = forceDemo ? '?demo=1' : '';
+    const sc = await api('/api/graph/scenario' + q);
+    if (!forceDemo) useDemo = !!sc.demo;
+    syncDemoButton();
+    build(sc);
+  } catch (err) {
+    const msg = String(err.message || err);
+    showErr(t('graph.errOfflineDemo', { err: msg }));
+    const offline = await loadOfflineDemo();
+    if (offline) {
+      useDemo = true;
+      syncDemoButton();
+      build({ ...offline, source: 'demo', demo: true });
+    } else showErr(t('graph.errNoScenario', { err: msg }));
+  }
+  refreshSyncStrip();
+}
+
+function syncDemoButton() {
+  const btn = document.getElementById('btnDemo');
+  btn.classList.toggle('active', useDemo);
+  btn.textContent = useDemo ? t('graph.btnDemo') : t('graph.btnLive');
+  btn.removeAttribute('data-i18n');
+}
+
+document.getElementById('btnSide').addEventListener('click', () => setSideView(!sideView));
+document.getElementById('btnDemo').addEventListener('click', () => {
+  useDemo = !useDemo;
+  syncDemoButton();
+  loadScenario();
+});
+document.getElementById('btnReload').addEventListener('click', () => loadScenario());
+document.getElementById('srcSelect')?.addEventListener('change', (e) => {
+  sourceNodeId = e.target.value || null;
+});
+document.getElementById('tgtSelect')?.addEventListener('change', (e) => {
+  targetNodeId = e.target.value || null;
+});
+document.getElementById('srcFilter')?.addEventListener('input', () => renderEndpointSelects());
+document.getElementById('tgtFilter')?.addEventListener('input', () => renderEndpointSelects());
+document.getElementById('btnAsSource')?.addEventListener('click', () => {
+  if (!lastSelectedNodeId) return;
+  sourceNodeId = lastSelectedNodeId;
+  renderEndpointSelects();
+  renderNodeList();
+  showNodeAttributes(lastSelectedNodeId);
+});
+document.getElementById('btnAsTarget')?.addEventListener('click', () => {
+  if (!lastSelectedNodeId) return;
+  targetNodeId = lastSelectedNodeId;
+  renderEndpointSelects();
+  renderNodeList();
+  showNodeAttributes(lastSelectedNodeId);
+});
+document.getElementById('btnFindPaths')?.addEventListener('click', () => {
+  const from = document.getElementById('srcSelect')?.value || sourceNodeId;
+  const to = document.getElementById('tgtSelect')?.value || targetNodeId;
+  sourceNodeId = from || null;
+  targetNodeId = to || null;
+  findPathsBetween(from, to);
+});
+document.getElementById('btnSeedLive').addEventListener('click', async () => {
+  showErr('');
+  try {
+    const r = await api('/api/demo/seed', {
+      method: 'POST',
+      body: JSON.stringify({ joinSync: false, earn: false }),
+    });
+    document.getElementById('nodeInfo').textContent = t('graph.seedOk', {
+      accepted: r.accepted != null ? r.accepted : 0,
+      store: r.store || '—',
+    });
+    useDemo = false;
+    syncDemoButton();
+    try {
+      await api('/api/analyze', { method: 'POST', body: '{}' });
+    } catch { /* analyze optional if no start node */ }
+    await loadScenario();
+  } catch (err) {
+    showErr(String(err.message || err));
+  }
+});
+document.getElementById('btnAnalyze').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/analyze', { method: 'POST', body: '{}' });
+    document.getElementById('nodeInfo').textContent = r.message || JSON.stringify(r);
+    useDemo = false;
+    syncDemoButton();
+    await loadScenario();
+  } catch (err) {
+    showErr(String(err.message || err));
+  }
+});
+
+document.addEventListener('heatiris:locale', () => {
+  document.title = t('page.graphTitle');
+  syncDemoButton();
+  if (scenario) build(scenario);
+  refreshSyncStrip();
+});
+
+new ResizeObserver(() => resize()).observe(wrap);
+resize();
+
+(function loop() {
+  requestAnimationFrame(loop);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+(I18n ? I18n.init() : Promise.resolve()).then(() => {
+  document.title = t('page.graphTitle');
+  syncDemoButton();
+  loadScenario();
+});
+</script>
+</body>
+</html>

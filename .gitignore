@@ -1,0 +1,58 @@
+# Dependencies & build
+node_modules/
+dist/
+out/
+target/
+*.tsbuildinfo
+*.exe
+
+# HeatIris local data / smoke
+.heatiris/
+.heatiris-relay/
+.heatiris-pipeline-demo/
+.heatiris-relay-demo/
+.smoke-heatiris/
+.smoke-data/
+.heatiris-social-demo/
+examples/social/.smoke-data/
+examples/social/facebook_combined.txt.gz
+examples/social/SYNTHETIC_NOTE.md
+*.cozo/
+
+# Tooling / OS
+.turbo/
+coverage/
+.DS_Store
+Thumbs.db
+*.log
+.pnpm-store/
+.tmp*
+.tmp-*
+
+# Editor / agent local rules — never ship in public tree or packages
+.cursor/
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+credentials.json
+secrets/
+
+_commit-preview-list.txt
+
+# Internal ops probes (keep deploy README + docker/systemd)
+deploy/_probe_*.py
+deploy/_fix_*.py
+
+
+examples/social/twitter_combined.txt.gz
+examples/social/facebook_combined.txt.gz
+
+# Contact: keep clean PNGs; ignore raw screenshots & temp previews
+docs/contact/*qrcode.jpg
+docs/contact/_preview/
+

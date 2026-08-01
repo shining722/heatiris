@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HeatIris</title>
+    <style>
+      :root {
+        --bg: #0e1116;
+        --panel: #161b22;
+        --text: #e6e8eb;
+        --dim: #9aa3b2;
+        --accent: #3d8bfd;
+        --border: #242a33;
+        --font: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family: var(--font);
+        background:
+          radial-gradient(ellipse 80% 60% at 50% 0%, rgba(61, 139, 253, 0.18), transparent 55%),
+          var(--bg);
+        color: var(--text);
+      }
+      .card {
+        width: min(420px, 92vw);
+        padding: 28px 24px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--panel);
+        text-align: center;
+      }
+      .mark {
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 14px;
+        border-radius: 14px;
+        object-fit: contain;
+        background: rgba(61, 139, 253, 0.15);
+        border: 1px solid var(--border);
+        display: block;
+      }
+      .mark-fallback {
+        display: none;
+        width: 56px;
+        height: 56px;
+        margin: 0 auto 14px;
+        border-radius: 14px;
+        background: rgba(61, 139, 253, 0.15);
+        border: 1px solid var(--border);
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 20px;
+        place-items: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      p {
+        margin: 8px 0 0;
+        color: var(--dim);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .status {
+        margin-top: 18px;
+        font-size: 12px;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+      .hint {
+        margin-top: 10px;
+        font-size: 11px;
+        color: #6b7380;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <img class="mark" id="mark" src="/assets/heatiris-mark.png" alt="HeatIris"
+        onerror="this.style.display='none';document.getElementById('markFallback').style.display='grid'" />
+      <div class="mark-fallback" id="markFallback" aria-hidden="true">HI</div>
+      <h1>HeatIris</h1>
+      <p>Starting local graph service…</p>
+      <div class="status" id="status">Connecting 127.0.0.1:7788</div>
+      <p class="hint">Waiting for local serve. Menu: Home / Graph / Settings</p>
+    </div>
+    <script type="module" src="/src/boot.js"></script>
+  </body>
+</html>

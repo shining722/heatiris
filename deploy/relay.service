@@ -1,0 +1,28 @@
+[Unit]
+Description=HeatIris seed relay (Sync Feed V0)
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=heatiris
+Group=heatiris
+WorkingDirectory=/opt/heatiris
+Environment=NODE_ENV=production
+Environment=HEATIRIS_RELAY_HOST=127.0.0.1
+Environment=HEATIRIS_RELAY_PORT=7789
+Environment=HEATIRIS_RELAY_DATA_DIR=/var/lib/heatiris/relay
+Environment=HEATIRIS_RELAY_CORS=*
+# Prefer: pnpm heatiris-relay  (from opensource/heatiris after pnpm install)
+ExecStart=/usr/bin/node /opt/heatiris/packages/relay/bin/heatiris-relay.mjs
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+# Hardening (optional)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/heatiris/relay
+
+[Install]
+WantedBy=multi-user.target

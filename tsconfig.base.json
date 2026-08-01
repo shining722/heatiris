@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": false,
+    "baseUrl": ".",
+    "paths": {
+      "@heatiris/schema": ["packages/schema/src"],
+      "@heatiris/core": ["packages/core/src"],
+      "@heatiris/cli": ["packages/cli/src"],
+      "@heatiris/reward": ["packages/reward/src"],
+      "@heatiris/points": ["packages/points/src"]
+    }
+  },
+  "exclude": ["node_modules", "**/dist", "**/out"]
+}

@@ -1,0 +1,32 @@
+# HeatIris seed relay — Sync Feed V0
+FROM node:20-bookworm-slim
+
+WORKDIR /opt/heatiris
+
+# Relay-only workspace (schema + sync + identity + relay). identity is a runtime dep of sync.
+COPY package.json pnpm-lock.yaml .npmrc tsconfig.base.json ./
+COPY deploy/pnpm-workspace.relay.yaml ./pnpm-workspace.yaml
+COPY packages/schema/package.json ./packages/schema/
+COPY packages/sync/package.json ./packages/sync/
+COPY packages/identity/package.json ./packages/identity/
+COPY packages/relay/package.json ./packages/relay/
+
+RUN corepack enable && corepack prepare pnpm@9.12.0 --activate \
+  && pnpm install --filter @heatiris/relay... --frozen-lockfile \
+  || pnpm install --filter @heatiris/relay...
+
+COPY packages/schema ./packages/schema
+COPY packages/sync ./packages/sync
+COPY packages/identity ./packages/identity
+COPY packages/relay ./packages/relay
+
+ENV NODE_ENV=production \
+    HEATIRIS_RELAY_HOST=0.0.0.0 \
+    HEATIRIS_RELAY_PORT=7789 \
+    HEATIRIS_RELAY_DATA_DIR=/var/lib/heatiris/relay \
+    HEATIRIS_RELAY_CORS=*
+
+VOLUME ["/var/lib/heatiris/relay"]
+EXPOSE 7789
+
+CMD ["node", "packages/relay/bin/heatiris-relay.mjs"]

@@ -1,0 +1,8 @@
+packages:
+  - "packages/*"
+  - "app"
+
+# Native / install scripts needed for Cozo + Vitest toolchain
+onlyBuiltDependencies:
+  - cozo-node
+  - esbuild

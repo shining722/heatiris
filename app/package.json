@@ -1,0 +1,20 @@
+{
+  "name": "@heatiris/app",
+  "version": "0.0.1",
+  "private": true,
+  "description": "HeatIris — standalone desktop client (Tauri 2)",
+  "type": "module",
+  "scripts": {
+    "hi:app": "node ./scripts/run-tauri.mjs dev",
+    "tauri:dev": "node ./scripts/run-tauri.mjs dev",
+    "tauri:build": "node ./scripts/run-tauri.mjs build",
+    "tauri:build:exe": "node ./scripts/run-tauri.mjs build --no-bundle",
+    "tauri": "node ./scripts/run-tauri.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

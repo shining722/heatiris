@@ -1,0 +1,28 @@
+{
+  "name": "heatiris",
+  "version": "0.0.1",
+  "private": true,
+  "description": "HeatIris — local knowledge & planning graph (public-repo mirror)",
+  "type": "module",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "sync": "node ./scripts/sync-from-monorepo.mjs",
+    "heatiris": "node ./packages/cli/bin/heatiris.mjs",
+    "hi": "node ./packages/cli/bin/heatiris.mjs",
+    "heatiris-relay": "node ./packages/relay/bin/heatiris-relay.mjs",
+    "hi:app": "pnpm --dir ./app hi:app",
+    "tauri:dev": "pnpm --dir ./app tauri:dev",
+    "tauri:build": "pnpm --dir ./app tauri:build",
+    "tauri:build:exe": "pnpm --dir ./app tauri:build:exe",
+    "typecheck": "pnpm -r --filter \"@heatiris/*\" typecheck",
+    "test": "pnpm -r --filter \"@heatiris/*\" --if-present test"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
+  }
+}

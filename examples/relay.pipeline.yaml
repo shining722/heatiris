@@ -1,0 +1,21 @@
+# HeatIris local relay loop (Phase B — no public hosting)
+# Usage:
+#   pnpm hi -- run ./opensource/heatiris/examples/relay.pipeline.yaml
+#
+# Uses --relay inproc (in-memory LocalRelay) so no `hi serve` is required.
+# For HTTP loopback: start `hi serve` then set feed.push.relay: http://127.0.0.1:7788
+
+dataDir: .heatiris-relay-demo
+
+steps:
+  - init: {}
+  - ingest: ./toy-events.ndjson
+  - feed:
+      action: pack
+      levels: [L0, L1, L2]
+  - feed:
+      action: push
+      relay: inproc
+      levels: [L0, L1, L2]
+  - points:
+      action: balance

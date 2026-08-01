@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/assets/heatiris-mark.png" />
+  <title>HeatIris · Table</title>
+  <style>
+    :root {
+      --bg-base: #0e1116; --bg-panel: #161b22; --bg-elevate: #1c222b;
+      --text-strong: #e6e8eb; --text-dim: #9aa3b2; --text-faint: #6b7380;
+      --border: #242a33; --accent: #3d8bfd; --accent-soft: rgba(61, 139, 253, 0.15);
+      --ok: #3daa6d; --danger: #c45c5c; --radius: 8px;
+      --font: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: var(--font); font-size: 14px; line-height: 1.5;
+      background: var(--bg-base); color: var(--text-strong);
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 20px 48px; }
+    header {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      margin-bottom: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .mark {
+      width: 48px; height: 48px; object-fit: contain; border-radius: 10px;
+      background: var(--bg-elevate); border: 1px solid var(--border);
+    }
+    .mark-fallback {
+      display: none; width: 48px; height: 48px; border-radius: 10px;
+      background: var(--accent-soft); border: 1px solid var(--border);
+      color: var(--accent); font-weight: 700; font-size: 18px; align-items: center; justify-content: center;
+    }
+    h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+    .nav { margin-left: auto; display: flex; gap: 12px; font-size: 13px; }
+    .nav a { color: var(--accent); text-decoration: none; }
+    .nav a:hover { text-decoration: underline; }
+    .status { font-size: 11px; color: var(--text-faint); display: inline-flex; align-items: center; gap: 6px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+    .status-dot.ok { background: var(--ok); }
+    section {
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px;
+    }
+    section h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--text-dim); }
+    .muted { color: var(--text-faint); font-size: 12px; margin: 0 0 10px; }
+    button {
+      background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent);
+      border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+    }
+    button.secondary { background: var(--bg-elevate); color: var(--text-dim); border-color: var(--border); }
+    .table-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px;
+    }
+    .table-toolbar label {
+      font-size: 12px; color: var(--text-faint); display: inline-flex; align-items: center; gap: 6px;
+    }
+    .table-toolbar select {
+      background: var(--bg-elevate); border: 1px solid var(--border);
+      color: var(--text-strong); border-radius: 6px; padding: 5px 8px; font-size: 13px;
+    }
+    .table-meta { font-size: 11px; color: var(--text-faint); margin: 0 0 8px; min-height: 1.2em; }
+    .table-empty {
+      font-size: 13px; color: var(--text-dim); padding: 28px 12px; text-align: center;
+      background: var(--bg-elevate); border: 1px dashed var(--border); border-radius: 6px;
+    }
+    .table-scroll {
+      max-height: calc(100vh - 260px); overflow: auto; border: 1px solid var(--border);
+      border-radius: 6px; background: var(--bg-elevate);
+    }
+    .data-grid {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      font-size: 12px; font-family: ui-monospace, Consolas, monospace;
+    }
+    .data-grid th {
+      position: sticky; top: 0; z-index: 1; background: #1a212b; color: var(--text-dim);
+      font-weight: 600; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .data-grid td {
+      padding: 6px 10px; border-bottom: 1px solid rgba(36, 42, 51, 0.85);
+      color: var(--text-strong); max-width: 280px; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; vertical-align: top;
+    }
+    .data-grid tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.02); }
+    .data-grid tbody tr:hover td { background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img class="mark" id="mark" src="/assets/heatiris-mark.png" alt="HeatIris"
+        onerror="this.style.display='none';document.getElementById('markFallback').style.display='flex'" />
+      <div class="mark-fallback" id="markFallback" aria-hidden="true">HI</div>
+      <div>
+        <h1>HeatIris · Table</h1>
+      </div>
+      <nav class="nav" aria-label="Pages">
+        <a href="/index.html">Home</a>
+        <a href="/graph.html">Graph</a>
+      </nav>
+      <span class="status"><span class="status-dot" id="apiDot"></span><span id="apiStatus">offline</span></span>
+    </header>
+
+    <section id="data-table">
+      <h2 data-i18n="table.title">Data table · export</h2>
+      <p class="muted" data-i18n="table.hint">
+        Spreadsheet view of local events / graph nodes / edges. Secrets (passwords, tokens, cookies, API keys) are masked in the table and exports.
+      </p>
+      <div class="table-toolbar">
+        <label>
+          <span data-i18n="table.tabLabel">Dataset</span>
+          <select data-table-tab aria-label="Dataset">
+            <option value="events" data-i18n="table.tabEvents">Events</option>
+            <option value="nodes" data-i18n="table.tabNodes">Nodes</option>
+            <option value="edges" data-i18n="table.tabEdges">Edges</option>
+          </select>
+        </label>
+        <label>
+          <span data-i18n="table.limitLabel">Limit</span>
+          <select data-table-limit aria-label="Limit">
+            <option value="50">50</option>
+            <option value="200" selected>200</option>
+            <option value="1000">1000</option>
+          </select>
+        </label>
+        <button type="button" data-table-refresh data-i18n="table.btnRefresh">Refresh</button>
+        <button type="button" class="secondary" data-table-csv data-i18n="table.btnCsv">Export CSV</button>
+        <button type="button" class="secondary" data-table-json data-i18n="table.btnJson">Export JSON</button>
+      </div>
+      <p class="table-meta" data-table-meta></p>
+      <div class="table-empty" data-table-empty data-i18n="table.empty">No rows — start heatiris serve or load demo data.</div>
+      <div class="table-scroll" data-table-scroll hidden>
+        <table class="data-grid" data-table-grid></table>
+      </div>
+    </section>
+  </div>
+
+  <script src="./i18n.js"></script>
+  <script src="./table-export.js"></script>
+  <script>
+    (function () {
+      var I18n = window.HeatIrisI18n;
+      function t(key, vars) { return I18n ? I18n.t(key, vars) : key; }
+      var apiOnline = false;
+      var apiBase = null;
+      var tableView = null;
+
+      function isHttpOrigin() {
+        return location.protocol === 'http:' || location.protocol === 'https:';
+      }
+      function loopbackBase(port) {
+        return 'http://127.0.0.1:' + (port || Number(window.__HEATIRIS_PORT__) || 7788);
+      }
+      function getApiBase() {
+        if (apiBase !== null) return apiBase;
+        apiBase = isHttpOrigin() ? '' : loopbackBase();
+        return apiBase;
+      }
+      function setApiBasePort(port) { apiBase = isHttpOrigin() ? '' : loopbackBase(port); }
+      function fetchHealth(base) {
+        var url = (base != null ? base : getApiBase()) + '/api/health';
+        return fetch(url, { headers: { accept: 'application/json' }, cache: 'no-store' })
+          .then(function (r) {
+            return r.json().then(function (j) {
+              if (!r.ok) throw new Error(j.error || r.statusText);
+              return j;
+            });
+          });
+      }
+      function probeHealthPorts() {
+        if (isHttpOrigin()) return fetchHealth('');
+        var start = Number(window.__HEATIRIS_PORT__) || 7788;
+        var ports = [];
+        for (var p = 7788; p <= 7820; p++) ports.push(p);
+        if (ports.indexOf(start) === -1) ports.unshift(start);
+        function tryPort(i) {
+          if (i >= ports.length) return Promise.reject(new Error('Local API is offline'));
+          return fetchHealth(loopbackBase(ports[i]))
+            .then(function (h) { setApiBasePort(ports[i]); return h; })
+            .catch(function () { return tryPort(i + 1); });
+        }
+        return tryPort(0);
+      }
+      function api(path, opts) {
+        return fetch(getApiBase() + path, Object.assign({ headers: { 'content-type': 'application/json' } }, opts || {}))
+          .then(function (r) {
+            return r.json().then(function (j) {
+              if (!r.ok) throw new Error(j.error || r.statusText);
+              return j;
+            });
+          });
+      }
+      function setApiStatus(online) {
+        apiOnline = online;
+        var dot = document.getElementById('apiDot');
+        var label = document.getElementById('apiStatus');
+        if (dot) dot.classList.toggle('ok', online);
+        if (label) label.textContent = online ? (I18n ? t('status.online') : 'online') : (I18n ? t('status.offline') : 'offline');
+      }
+      function boot() {
+        if (window.HeatIrisTableExport) {
+          tableView = window.HeatIrisTableExport.mount(document.getElementById('data-table'), {
+            api: api,
+            t: t,
+            isOnline: function () { return apiOnline; },
+          });
+        }
+        return probeHealthPorts()
+          .then(function () { setApiStatus(true); if (tableView) return tableView.refresh(); })
+          .catch(function () { setApiStatus(false); if (tableView) tableView.refresh(); });
+      }
+      document.addEventListener('heatiris:locale', function () {
+        document.title = 'HeatIris · Table';
+        setApiStatus(apiOnline);
+        if (tableView) tableView.refresh();
+      });
+      (I18n ? I18n.init() : Promise.resolve()).then(boot);
+    })();
+  </script>
+</body>
+</html>

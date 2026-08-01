@@ -1,0 +1,12 @@
+# HeatIris analyze pipeline example
+# Usage: heatiris run ./opensource/heatiris/examples/analyze.pipeline.yaml
+#    or: hi run ./opensource/heatiris/examples/analyze.pipeline.yaml
+
+dataDir: .heatiris-pipeline-demo
+
+steps:
+  - init: {}
+  - ingest: ./toy-events.ndjson
+  - analyze: {}
+  - points:
+      action: earn-demo
